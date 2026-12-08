@@ -1,1 +1,0 @@
-"""Aplicația locală SecureChat."""

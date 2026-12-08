@@ -5,6 +5,10 @@ __pycache__/
 .venv/
 venv/
 
+# Dependențe și build Vite
+/frontend/node_modules/
+/frontend/dist/
+
 # Certificate, chei și fișiere temporare de laborator
 /certs/
 /.securechat-test-*/
