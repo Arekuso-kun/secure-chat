@@ -1,0 +1,25 @@
+# Cache-uri și medii virtuale Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Certificate, chei și fișiere temporare de laborator
+/certs/
+/.securechat-test-*/
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Baze de date SQLite și configurații locale
+*.sqlite*
+*.db
+*.db-*
+.env
+.env.*
+!.env.example
+
+# Materiale de curs păstrate local pentru consultare
+/docs
