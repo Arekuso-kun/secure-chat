@@ -1,6 +1,8 @@
 """Configurarea TLS pentru conexiunile SecureChat."""
 
+import asyncio
 import ssl
+from contextlib import suppress
 from pathlib import Path
 
 DEFAULT_PORT = 8443
@@ -21,3 +23,9 @@ def create_client_context(ca_file: Path) -> ssl.SSLContext:
     context.hostname_checks_common_name = False
     context.load_verify_locations(cafile=ca_file)
     return context
+
+
+async def close_stream(writer: asyncio.StreamWriter) -> None:
+    writer.close()
+    with suppress(OSError):
+        await writer.wait_closed()

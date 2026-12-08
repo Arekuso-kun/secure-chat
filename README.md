@@ -1,10 +1,10 @@
 # SecureChat
 
-SecureChat este un proiect academic pentru disciplina Securitatea avansată a sistemelor informatice (SASI). Clientul în terminal verifică legătura cu serverul TLS local și permite înregistrarea și autentificarea. Specificația proiectului se află în copia locală `docs/PROJECT_SPEC.md`.
+SecureChat este un proiect academic pentru disciplina Securitatea avansată a sistemelor informatice (SASI). Doi utilizatori înregistrați pot schimba mesaje în timp real din terminal, prin serverul TLS local. Specificația proiectului se află în copia locală `docs/PROJECT_SPEC.md`.
 
 ## Cerințe pentru proba locală
 
-Pașii au fost verificați pe Windows cu Python 3.14.5 și executabilul OpenSSL 3.6.2. Comenzile `python` și `openssl` trebuie să fie disponibile în `PATH`. Instalează dependența pentru Argon2id din rădăcina proiectului.
+Ai nevoie de Python 3.13 sau mai nou și OpenSSL în `PATH`. Pașii au fost verificați pe Windows cu Python 3.14.5 și OpenSSL 3.6.2. Instalează dependența pentru Argon2id din rădăcina proiectului.
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -51,7 +51,25 @@ Serverul creează `accounts.sqlite3` și stochează numele și hash-ul Argon2id,
 
 După cinci autentificări eșuate de la aceeași adresă IP în 60 de secunde, serverul respinge autentificările de la adresa respectivă până la expirarea intervalului, calculat de la prima încercare eșuată. Limita se aplică și când clientul se reconectează. Contorul este în memorie și se resetează la repornirea serverului.
 
-Identitatea autentificată rămâne asociată conexiunii TLS până la închiderea ei. Clientul în terminal închide conexiunea când termină comanda, iar serverul procesează conexiunile pe rând în această etapă. Oprește serverul cu `Ctrl+C`.
+## Mesagerie între doi clienți
+
+Lasă serverul pornit și înregistrează conturile `alice` și `bob` dacă e prima dată când le folosești.
+
+```powershell
+python -m securechat.client register --username alice
+python -m securechat.client register --username bob
+```
+
+Deschide câte un terminal pentru fiecare utilizator și rulează prima comandă în terminalul lui Alice și a doua în cel al lui Bob.
+
+```powershell
+python -m securechat.client chat --username alice --to bob
+python -m securechat.client chat --username bob --to alice
+```
+
+Fiecare comandă `chat` cere parola contului și păstrează conexiunea TLS deschisă după autentificare. După ce ambii clienți sunt conectați, scrie un mesaj și apasă Enter. Mesajul apare în celălalt terminal cu numele expeditorului. Limita este de 2.000 de caractere pe mesaj.
+
+Scrie `/quit` pentru a închide o sesiune. Dacă trimiți un mesaj după ieșirea destinatarului, clientul afișează „Destinatarul nu este conectat.” Destinatarul poate reveni cu aceeași comandă `chat`. Fiecare cont poate avea o singură sesiune activă. Oprește serverul cu `Ctrl+C`.
 
 ## Protocol și verificări
 
@@ -59,10 +77,12 @@ Fiecare mesaj este un obiect JSON UTF-8. Primii patru octeți codifică lungimea
 
 Cererile `register` și `login` conțin câmpurile `type`, `username` și `password`. Serverul răspunde printr-un obiect de tip `auth_result` cu rezultatul în `status`. Clientul trimite cererile după stabilirea și validarea conexiunii TLS.
 
+Pentru o cerere `chat`, clientul trimite `recipient` și `text`. Serverul preia identitatea expeditorului din sesiunea autentificată și trimite către destinatar un mesaj `chat` cu `sender` și `text`. Expeditorul primește un rezultat `chat_result`. Starea `sent` arată că serverul a transmis mesajul pe conexiunea TLS a destinatarului. Serverul intermediază două conexiuni TLS și retransmite mesajele fără istoric în baza de date.
+
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-Cele 17 teste au trecut în mediul local. Ele acoperă validarea TLS, protocolul de mesaje, înregistrarea, autentificarea, respingerea numelor duplicate și a credențialelor greșite, salturile distincte și limitarea încercărilor inclusiv după reconectare. Testele TLS folosesc certificate și conturi sintetice și necesită OpenSSL și acces la `127.0.0.1`.
+Cele 21 de teste au trecut în mediul local. Ele acoperă validarea TLS, protocolul de mesaje, înregistrarea, autentificarea și limitarea încercărilor. Testele de mesagerie verifică livrarea în ambele direcții, identitatea expeditorului, respingerea mesajelor neautentificate sau invalide și reconectarea. Testele TLS folosesc certificate și conturi sintetice și necesită OpenSSL și acces la `127.0.0.1`.
 
-Mesageria între doi clienți, interfața grafică și demonstrația Wireshark fac parte din etapele următoare.
+Interfața grafică și demonstrația Wireshark fac parte din etapele următoare.

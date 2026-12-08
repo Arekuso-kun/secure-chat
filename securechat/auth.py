@@ -15,8 +15,15 @@ MAX_FAILED_LOGINS = 5
 LOGIN_WINDOW_SECONDS = 60.0
 
 
+def normalize_username(username: object) -> str | None:
+    if isinstance(username, str) and USERNAME.fullmatch(username):
+        return username.lower()
+    return None
+
+
 def _validate_credentials(username: object, password: object) -> tuple[str, str] | None:
-    if not isinstance(username, str) or not USERNAME.fullmatch(username):
+    account_name = normalize_username(username)
+    if account_name is None:
         return None
     if not isinstance(password, str) or not 12 <= len(password) <= 128:
         return None
@@ -24,7 +31,7 @@ def _validate_credentials(username: object, password: object) -> tuple[str, str]
         password.encode("utf-8")
     except UnicodeEncodeError:
         return None
-    return username.lower(), password
+    return account_name, password
 
 
 class AuthService:
