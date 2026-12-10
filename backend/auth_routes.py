@@ -41,8 +41,9 @@ def current_session(request: Request) -> WebSession:
     return session
 
 
-def session_payload(session: WebSession) -> dict[str, str]:
-    return {"username": session.username, "csrf_token": session.csrf_token}
+def session_payload(request: Request, session: WebSession) -> dict[str, str | bool]:
+    return {"username": session.username, "csrf_token": session.csrf_token,
+            "research_access": request.app.state.settings.can_view_research(session.username)}
 
 
 @router.post("/register", status_code=201)
@@ -59,7 +60,7 @@ async def register(request: Request) -> dict[str, str]:
 
 
 @router.post("/login")
-async def login(request: Request, response: Response) -> dict[str, str]:
+async def login(request: Request, response: Response) -> dict[str, str | bool]:
     require_same_origin(request)
     state = request.app.state
     state.limiter.check("login-ip", request.client.host, state.settings.login_ip_limit)
@@ -82,13 +83,13 @@ async def login(request: Request, response: Response) -> dict[str, str]:
         expires=datetime.fromtimestamp(session.expires_at, UTC),
         httponly=True, secure=True, samesite="strict", path="/",
     )
-    return session_payload(session)
+    return session_payload(request, session)
 
 
 @router.get("/me")
-def me(request: Request) -> dict[str, str]:
+def me(request: Request) -> dict[str, str | bool]:
     require_https_host(request)
-    return session_payload(current_session(request))
+    return session_payload(request, current_session(request))
 
 
 @router.post("/logout", status_code=204)

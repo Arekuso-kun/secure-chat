@@ -6,6 +6,69 @@ export interface Credentials {
 export interface Session {
   username: string
   csrf_token: string
+  research_access: boolean
+}
+
+export interface ResearchRun {
+  run_id: string
+  experiment_id: ResearchExperiment
+  profile: ResearchProfile
+  started_utc: string
+  status: "completed" | "completed_with_errors" | "interrupted" | "failed"
+  seed: number
+  planned_sessions: number
+  planned_samples: number
+  sessions_recorded: number
+  valid_samples: number
+  errors: number
+}
+
+interface ResearchStatistics {
+  scenario: "ws" | "tls12" | "tls13"
+  valid_samples: number
+  error_count: number
+}
+
+export interface RttStatistics extends ResearchStatistics {
+  payload_bytes: number
+  complete_sessions: number
+  median_rtt_ms: number | null
+  p95_rtt_ms: number | null
+}
+
+export interface HandshakeStatistics extends ResearchStatistics {
+  metric: "handshake_ms" | "tcp_connect_ms"
+  median_ms: number | null
+  p95_ms: number | null
+}
+
+export interface ResearchRunDetail {
+  run: ResearchRun
+  summary: (RttStatistics | HandshakeStatistics)[]
+  figures: string[]
+  exports: ("csv" | "json")[]
+}
+
+export type ResearchExperiment = "E2" | "E3"
+export type ResearchProfile = "pilot" | "main"
+
+export const researchExperimentNames: Record<ResearchExperiment, string> = {
+  E2: "Latența mesajelor",
+  E3: "Comparația handshake-ului TLS 1.2 și TLS 1.3",
+}
+
+export const researchModeNames: Record<ResearchProfile, string> = {
+  pilot: "Rapid",
+  main: "Complet",
+}
+
+export interface ResearchJob {
+  run_id: string
+  experiment_id: ResearchExperiment
+  profile: ResearchProfile
+  status: "running" | "completed" | "failed"
+  phase: "measurement" | "analysis"
+  error: string | null
 }
 
 export class ApiError extends Error {
@@ -63,6 +126,26 @@ export async function getAvailableUsers(signal?: AbortSignal): Promise<string[]>
   const response = await request("/api/users", { signal })
   const data: { users: string[] } = await response.json()
   return data.users
+}
+
+export function researchRunUrl(runId: string): string {
+  return `/api/research/runs/${encodeURIComponent(runId)}`
+}
+
+export async function getResearchRun(runId: string, signal: AbortSignal): Promise<ResearchRunDetail> {
+  const response = await request(researchRunUrl(runId), { signal })
+  return response.json()
+}
+
+export async function getCurrentResearchJob(signal: AbortSignal): Promise<ResearchJob | null> {
+  const response = await request("/api/research/jobs/current", { signal })
+  return response.json()
+}
+
+export async function startResearchExperiment(experiment: ResearchExperiment, profile: ResearchProfile, csrfToken: string): Promise<ResearchJob> {
+  const response = await request(`/api/research/jobs/${experiment.toLowerCase()}-${profile}`,
+    { method: "POST", headers: { "X-CSRF-Token": csrfToken } })
+  return response.json()
 }
 
 export function errorMessage(error: unknown): string {

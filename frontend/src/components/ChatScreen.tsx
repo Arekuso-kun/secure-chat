@@ -17,13 +17,14 @@ const connectionStatus: Record<ChatStatus, { label: string; dot: string }> = {
 
 interface ChatScreenProps {
   username: string
+  showResearch: boolean
   onSessionChange: (session: Session | null) => void
   onLogout: () => void
   loggingOut: boolean
   logoutError: string
 }
 
-export function ChatScreen({ username, onSessionChange, onLogout, loggingOut, logoutError }: ChatScreenProps) {
+export function ChatScreen({ username, showResearch, onSessionChange, onLogout, loggingOut, logoutError }: ChatScreenProps) {
   const { status, online, messages, sending, presenceError, send, reconnect } = useChat(username, onSessionChange)
   const [selected, setSelected] = useState<string | null>(null)
   const [draft, setDraft] = useState("")
@@ -85,6 +86,11 @@ export function ChatScreen({ username, onSessionChange, onLogout, loggingOut, lo
                 </Button>
               )}
             </div>
+            {showResearch && (
+              <Button asChild variant="ghost" size="sm">
+                <a href="/research" target="_blank" rel="noopener" aria-label="Experimente (filă nouă)">Experimente</a>
+              </Button>
+            )}
             <Button type="button" variant="ghost" size="sm" onClick={onLogout} disabled={loggingOut}>
               {loggingOut && <LoaderCircle aria-hidden="true" className="animate-spin" />}
               Ieși din cont

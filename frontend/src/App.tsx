@@ -2,6 +2,7 @@ import { LoaderCircle } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { AuthScreen } from "@/components/AuthScreen"
 import { ChatScreen } from "@/components/ChatScreen"
+import { ResearchScreen } from "@/components/ResearchScreen"
 import { Button } from "@/components/ui/button"
 import { ApiError, errorMessage, getSession, logout, type Session } from "@/lib/api"
 
@@ -21,7 +22,7 @@ export function App() {
     const controller = new AbortController()
     void getSession(controller.signal).then((value) => {
       if (controller.signal.aborted) return
-      if (value) window.history.replaceState(null, "", "/chat")
+      if (value && window.location.pathname !== "/research") window.history.replaceState(null, "", "/chat")
       else if (window.location.pathname === "/chat") window.history.replaceState(null, "", "/login")
       setSession(value)
     }).catch((error: unknown) => {
@@ -39,7 +40,7 @@ export function App() {
   }, [])
 
   function onLogin(authenticated: Session) {
-    window.history.replaceState(null, "", "/chat")
+    if (window.location.pathname !== "/research") window.history.replaceState(null, "", "/chat")
     setSessionNotice("")
     setLogoutError("")
     setSession(authenticated)
@@ -89,6 +90,11 @@ export function App() {
     return <AuthScreen initialMode={mode} sessionNotice={sessionNotice} onLogin={onLogin} />
   }
 
-  return <ChatScreen key={session.username} username={session.username} onSessionChange={onSessionChange}
+  if (window.location.pathname === "/research") {
+    return <ResearchScreen key={session.username} hasAccess={session.research_access} csrfToken={session.csrf_token} onSessionChange={onSessionChange}
+      onLogout={onLogout} loggingOut={loggingOut} logoutError={logoutError} />
+  }
+
+  return <ChatScreen key={session.username} username={session.username} showResearch={session.research_access} onSessionChange={onSessionChange}
     onLogout={onLogout} loggingOut={loggingOut} logoutError={logoutError} />
 }

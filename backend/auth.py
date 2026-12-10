@@ -29,6 +29,10 @@ class AuthService:
             result = db.execute(insert_user.on_conflict_do_nothing(index_elements=[User.username]))
             return result.rowcount == 1
 
+    def user_exists(self, username: str) -> bool:
+        with self.database() as db:
+            return db.get(User, username) is not None
+
     def verify_credentials(self, credentials: Credentials) -> str | None:
         with self.database() as db:
             user = db.get(User, credentials.username)

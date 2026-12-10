@@ -12,7 +12,7 @@ def test_spa_routes_serve_build_assets_without_intercepting_api(tmp_path):
     settings = Settings(database=tmp_path / "test.sqlite3", frontend_dist=dist)
 
     with TestClient(create_app(settings), base_url="https://localhost:8443") as client:
-        for route in ("/", "/login", "/register", "/chat"):
+        for route in ("/", "/login", "/register", "/chat", "/research"):
             response = client.get(route)
             assert response.status_code == 200 and "/assets/index.js" in response.text
             assert "connect-src 'self' wss://localhost:8443" in response.headers["content-security-policy"]

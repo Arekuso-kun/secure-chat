@@ -11,7 +11,7 @@ import uvicorn
 
 from .config import Settings
 from .main import create_app
-from .schemas import MAX_MESSAGE_BYTES
+from .schemas import MAX_MESSAGE_BYTES, normalize_username
 
 
 class HideWebSocketAccessLogs(logging.Filter):
@@ -72,6 +72,7 @@ def main() -> None:
     parser.add_argument("--cert", type=Path, default=Path("certs/server.pem"), help="Certificatul serverului.")
     parser.add_argument("--key", type=Path, default=Path("certs/server.key"), help="Cheia privată a serverului.")
     parser.add_argument("--db", type=Path, default=defaults.database, help="Fișierul SQLite.")
+    parser.add_argument("--lab-user", help="Contul existent autorizat să acceseze pagina Experimente.")
     parser.add_argument("--session-seconds", type=positive_int, default=defaults.session_seconds)
     parser.add_argument("--rate-window", type=positive_int, default=defaults.rate_window)
     parser.add_argument("--login-ip-limit", type=positive_int, default=defaults.login_ip_limit)
@@ -80,6 +81,10 @@ def main() -> None:
     args = parser.parse_args()
     if not 0 <= args.port <= 65535:
         parser.error("--port trebuie să fie între 0 și 65535.")
+    try:
+        lab_user = normalize_username(args.lab_user) if args.lab_user is not None else None
+    except ValueError as error:
+        parser.error(f"--lab-user: {error}")
 
     settings = Settings(
         database=args.db,
@@ -89,6 +94,7 @@ def main() -> None:
         login_ip_limit=args.login_ip_limit,
         login_account_limit=args.login_account_limit,
         register_ip_limit=args.register_ip_limit,
+        lab_user=lab_user,
     )
     try:
         run_server(create_server(settings, args.cert, args.key))

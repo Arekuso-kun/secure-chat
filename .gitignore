@@ -27,3 +27,6 @@ venv/
 
 # Materiale de curs păstrate local pentru consultare
 /docs
+
+# Date brute și rezultate generate în laborator
+/research/results/

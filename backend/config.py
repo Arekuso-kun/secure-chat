@@ -14,3 +14,8 @@ class Settings:
     login_ip_limit: int = 15
     login_account_limit: int = 5
     register_ip_limit: int = 5
+    lab_user: str | None = None
+    research_results: Path = Path(__file__).resolve().parents[1] / "research" / "results"
+
+    def can_view_research(self, username: str) -> bool:
+        return username == self.lab_user
