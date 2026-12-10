@@ -9,7 +9,7 @@ from typing import TypeGuard
 from fastapi import HTTPException, Request
 from starlette.requests import HTTPConnection
 
-SESSION_COOKIE = "__Host-securechat_session"
+SESSION_COOKIE = "__Host-sasi_session"
 CSRF_HEADER = "X-CSRF-Token"
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 

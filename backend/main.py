@@ -1,4 +1,4 @@
-"""API-ul SecureChat Web."""
+"""API-ul aplicației de mesagerie securizată pentru SASI."""
 
 from asyncio import Semaphore, to_thread
 from contextlib import asynccontextmanager
@@ -41,7 +41,7 @@ def create_app(settings: Settings = Settings()) -> FastAPI:
             finally:
                 engine.dispose()
 
-    app = FastAPI(title="SecureChat Web", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app = FastAPI(title="SASI · Mesagerie securizată", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.settings = settings
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"], www_redirect=False)
     app.include_router(auth_router)

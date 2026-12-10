@@ -10,7 +10,7 @@ from httpx2 import Client
 from websockets.exceptions import ConnectionClosedError, InvalidStatus
 from websockets.sync.client import connect
 
-COOKIE = "__Host-securechat_session"
+COOKIE = "__Host-sasi_session"
 PASSWORD = "Parolă sintetică pentru WSS"
 
 

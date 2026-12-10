@@ -6,7 +6,7 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class Settings:
-    database: Path = Path("securechat-web.sqlite3")
+    database: Path = Path("sasi.sqlite3")
     frontend_dist: Path = Path(__file__).resolve().parents[1] / "frontend" / "dist"
     https_port: int = 8443
     session_seconds: int = 8 * 60 * 60

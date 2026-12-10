@@ -113,7 +113,7 @@ def main() -> None:
 
     os.environ.pop("SSLKEYLOGFILE", None)
     try:
-        with TemporaryDirectory(prefix="securechat-vs-") as temporary:
+        with TemporaryDirectory(prefix="sasi-vs-") as temporary:
             certificates = make_certificates(openssl, Path(temporary))
             directory, manifest = create_manifest("VS", "main", None, certificates, Path(__file__))
             manifest["versions"]["openssl_cli"] = openssl_command(openssl, "version")

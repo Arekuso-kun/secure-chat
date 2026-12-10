@@ -18,13 +18,13 @@ ORIGIN = "https://localhost:8443"
 ORIGIN_HEADER = {"Origin": ORIGIN}
 PASSWORD = "Parolă sintetică pentru test"
 WRONG_PASSWORD = "Altă parolă sintetică"
-COOKIE_NAME = "__Host-securechat_session"
+COOKIE_NAME = "__Host-sasi_session"
 AUTH = "/api/auth"
 
 
 @pytest.fixture
 def database():
-    with TemporaryDirectory(dir=ROOT, prefix=".securechat-test-") as temporary:
+    with TemporaryDirectory(dir=ROOT, prefix=".sasi-test-") as temporary:
         yield Path(temporary) / "test.sqlite3"
 
 

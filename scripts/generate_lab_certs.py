@@ -18,7 +18,7 @@ def generate_certificates(directory: Path) -> None:
     try:
         subprocess.run(
             [openssl, "req", "-x509", "-newkey", "rsa:2048", "-noenc", "-sha256",
-             "-days", "365", "-subj", "/CN=SecureChat Lab CA", "-config", str(CONFIG),
+             "-days", "365", "-subj", "/CN=SASI Lab CA", "-config", str(CONFIG),
              "-extensions", "lab_ca", "-keyout", "ca.key", "-out", "ca.pem"],
             cwd=directory,
             check=True,

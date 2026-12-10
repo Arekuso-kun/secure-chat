@@ -29,7 +29,7 @@ class LiveServer:
 def tls_files():
     if shutil.which("openssl") is None:
         pytest.skip("Testele necesită OpenSSL în PATH.")
-    with TemporaryDirectory(dir=ROOT, prefix=".securechat-test-") as temporary:
+    with TemporaryDirectory(dir=ROOT, prefix=".sasi-test-") as temporary:
         root = Path(temporary)
         lab, unrelated = root / "lab", root / "unrelated"
         generate_certificates(lab)
@@ -40,7 +40,7 @@ def tls_files():
 @contextmanager
 def launch_server(tls_files, **options):
     lab, untrusted_ca = tls_files
-    with TemporaryDirectory(dir=ROOT, prefix=".securechat-test-") as temporary:
+    with TemporaryDirectory(dir=ROOT, prefix=".sasi-test-") as temporary:
         database = Path(temporary) / "test.sqlite3"
         log_path = Path(temporary) / "uvicorn.log"
         settings = Settings(database=database, https_port=0, **options)

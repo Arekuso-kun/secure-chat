@@ -66,7 +66,7 @@ def run_server(server: uvicorn.Server) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Pornește SecureChat Web prin HTTPS pe loopback.")
+    parser = argparse.ArgumentParser(description="Pornește aplicația de mesagerie prin HTTPS pe loopback.")
     defaults = Settings()
     parser.add_argument("--port", type=int, default=defaults.https_port, help="Portul HTTPS (implicit 8443).")
     parser.add_argument("--cert", type=Path, default=Path("certs/server.pem"), help="Certificatul serverului.")

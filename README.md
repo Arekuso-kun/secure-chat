@@ -1,6 +1,6 @@
-# SecureChat Web
+# SASI · Mesagerie securizată
 
-SecureChat Web este un proiect academic SASI despre mesagerie web securizată. Interfața React și API-ul FastAPI rulează pe aceeași origine HTTPS. Doi utilizatori autentificați pot conversa în timp real prin WSS, cu minimum TLS 1.3. Specificația proiectului se află în copia locală `docs/PROJECT_SPEC.md`.
+Proiectul academic SASI folosește o aplicație de mesagerie web pentru a studia securitatea și performanța TLS. Interfața React și API-ul FastAPI rulează pe aceeași origine HTTPS. Doi utilizatori autentificați pot conversa în timp real prin WSS, cu minimum TLS 1.3. Specificația proiectului se află în copia locală `docs/PROJECT_SPEC.md`.
 
 ```mermaid
 flowchart LR
@@ -46,8 +46,8 @@ Cu serverul pornit, rulează în alt terminal. Răspunsul așteptat este `{"stat
 Pentru a vedea versiunea TLS și suita negociate, trimite o cerere HTTP completă prin OpenSSL, cu verificarea lanțului și a numelui activă. Rezultatul așteptat include `Verification: OK`, `TLSv1.3` și `HTTP/1.1 200 OK`.
 
 ```powershell
-$secureChatRequest = "GET /api/health HTTP/1.1`r`nHost: localhost:8443`r`nConnection: close`r`n`r`n"
-$secureChatRequest | openssl s_client -connect 127.0.0.1:8443 -servername localhost -verify_hostname localhost -CAfile certs/ca.pem -verify_return_error -brief -ign_eof
+$sasiHealthRequest = "GET /api/health HTTP/1.1`r`nHost: localhost:8443`r`nConnection: close`r`n`r`n"
+$sasiHealthRequest | openssl s_client -connect 127.0.0.1:8443 -servername localhost -verify_hostname localhost -CAfile certs/ca.pem -verify_return_error -brief -ign_eof
 ```
 
 ## Încrederea în CA pentru browser
@@ -61,8 +61,8 @@ certutil.exe -user -addstore Root certs\ca.pem
 După demonstrație, elimină exact certificatul importat, identificat prin amprenta fișierului `ca.pem`. [Comenzile Windows pentru depozitul de certificate](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/certutil)
 
 ```powershell
-$secureChatThumbprint = (Get-PfxCertificate -FilePath 'certs/ca.pem').Thumbprint
-certutil.exe -user -delstore Root $secureChatThumbprint
+$sasiCaThumbprint = (Get-PfxCertificate -FilePath 'certs/ca.pem').Thumbprint
+certutil.exe -user -delstore Root $sasiCaThumbprint
 ```
 
 ## Demonstrație în două sesiuni de browser
@@ -87,9 +87,9 @@ Repornește serverul după instalarea dependențelor actualizate. API-ul de aute
 
 Înregistrarea și autentificarea primesc JSON cu `username` și `password`. Numele are 3–32 de litere ASCII, cifre sau caractere `_`, iar majusculele sunt normalizate. Parola are 12–128 de caractere. Toate cererile `POST` din tabel trebuie să trimită antetul `Origin` identic cu originea HTTPS locală. Pentru logout, clientul trimite `csrf_token` în antetul `X-CSRF-Token`. [Protecția CSRF, OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
 
-SQLite păstrează conturile cu hash-uri Argon2id și salturi distincte. Cookie-ul `__Host-securechat_session` este `HttpOnly`, `Secure`, `SameSite=Strict`, are `Path=/` și expiră implicit după 8 ore. Baza reține amprenta SHA-256 a identificatorului aleatoriu. Autentificarea emite un identificator nou și revocă sesiunea indicată de cookie-ul anterior, dacă există. Răspunsurile de autentificare au `Cache-Control: no-store`. [Gestionarea sesiunilor, OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+SQLite păstrează conturile cu hash-uri Argon2id și salturi distincte. Cookie-ul `__Host-sasi_session` este `HttpOnly`, `Secure`, `SameSite=Strict`, are `Path=/` și expiră implicit după 8 ore. Baza reține amprenta SHA-256 a identificatorului aleatoriu. Autentificarea emite un identificator nou și revocă sesiunea indicată de cookie-ul anterior, dacă există. Răspunsurile de autentificare au `Cache-Control: no-store`. [Gestionarea sesiunilor, OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 
-Baza implicită este `securechat-web.sqlite3`. Poți configura alt fișier cu `--db` și durata sesiunii cu `--session-seconds`. Limitele implicite pe 60 de secunde sunt 5 înregistrări pe IP, 15 autentificări pe IP și 5 autentificări pe nume de cont. La depășirea limitei, API-ul returnează `429` cu `Retry-After`. Serverul numără încercările în memorie, iar limitele se pot configura prin `--rate-window`, `--register-ip-limit`, `--login-ip-limit` și `--login-account-limit`.
+Baza implicită este `sasi.sqlite3`. Poți configura alt fișier cu `--db` și durata sesiunii cu `--session-seconds`. Limitele implicite pe 60 de secunde sunt 5 înregistrări pe IP, 15 autentificări pe IP și 5 autentificări pe nume de cont. La depășirea limitei, API-ul returnează `429` cu `Retry-After`. Serverul numără încercările în memorie, iar limitele se pot configura prin `--rate-window`, `--register-ip-limit`, `--login-ip-limit` și `--login-account-limit`.
 
 ## Mesagerie prin WSS
 
@@ -163,8 +163,8 @@ Instalează dependențele de analiză și transmite directorul unei rulări înc
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r research/requirements.txt
-$secureChatRun = 'research/results/raw/pilot/<run_id>'
-.\.venv\Scripts\python.exe -m research.analysis $secureChatRun
+$sasiRun = 'research/results/raw/pilot/<run_id>'
+.\.venv\Scripts\python.exe -m research.analysis $sasiRun
 ```
 
 Tabelele CSV/JSON apar în `research/results/processed/<profil>/<run_id>/`, iar graficele PNG în `research/results/figures/<profil>/<run_id>/`. Analiza folosește Pandas pentru gruparea probelor și împerecherea sesiunilor pe blocuri, NumPy pentru percentile și Matplotlib pentru grafice. Versiunile sunt în `research/requirements.txt` și în metadatele analizei. Percentila 95 folosește interpolare liniară. Deviația standard este calculată pentru eșantion și rămâne necompletată când există mai puțin de două valori.
@@ -233,8 +233,6 @@ Artefactele sunt locale. Fiecare identificator corespunde directorului propriu d
 | Latența mesajelor, profil principal | `20261208T230205Z-6cd6aa87f0de` | 150 de sesiuni, 15.000 de probe valide, 1.500 de mesaje de încălzire, zero erori. |
 | Comparația handshake-ului TLS 1.2 și TLS 1.3, profil principal | `20261208T230202Z-f6f6a0f51563` | 60 de handshake-uri valide, câte 30 per versiune TLS, zero erori. |
 | Verificări de securitate | `20261208T225409Z-b889d407ec48` | 8 rezultate conforme. Pentru fiecare versiune TLS, certificatul valid a fost acceptat, iar cele trei cazuri nevalide au fost respinse. |
-
-Rularea de latență `20261208T203023Z-7415e97a7dd3`, cu 45.000 de probe, aparține protocolului anterior. Fișierele ei rămân păstrate separat pentru reproducere.
 
 ## Teste
 

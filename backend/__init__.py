@@ -1,1 +1,1 @@
-"""Backend-ul SecureChat Web."""
+"""Backend-ul aplicației de mesagerie securizată pentru SASI."""

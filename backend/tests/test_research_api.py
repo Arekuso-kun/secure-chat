@@ -16,7 +16,7 @@ API = "/api/research/runs"
 JOBS = "/api/research/jobs"
 RTT = "20261208T111000Z-001122334455"
 HANDSHAKE = "20261208T112000Z-aabbccddee11"
-LEGACY = "20261208T113000Z-00112233aaaa"
+INCOMPATIBLE = "20261208T113000Z-00112233aaaa"
 PASSWORD = "Parolă sintetică pentru laborator"
 
 
@@ -85,15 +85,15 @@ def test_research_restores_only_latest_compatible_result_and_its_artifacts(resea
     root = research_settings.research_results
     make_run(root, RTT, "E2", "main", 15000, 150)
     make_run(root, HANDSHAKE, "E3", "main", 60, 60)
-    make_run(root, LEGACY, "E2", "main", 45000, 450)
+    make_run(root, INCOMPATIBLE, "E2", "main", 45000, 450)
     with TestClient(create_app(research_settings), base_url=ORIGIN) as client:
         authenticate(client, "laborator")
         job = client.get(f"{JOBS}/current").json()
         assert job["run_id"] == HANDSHAKE and job["profile"] == "main"
         assert client.get(API).status_code == 404
-        for older in (RTT, LEGACY):
-            assert client.get(f"{API}/{older}").status_code == 404
-            assert client.get(f"{API}/{older}/export?format=csv").status_code == 404
+        for unavailable in (RTT, INCOMPATIBLE):
+            assert client.get(f"{API}/{unavailable}").status_code == 404
+            assert client.get(f"{API}/{unavailable}/export?format=csv").status_code == 404
         detail = client.get(f"{API}/{HANDSHAKE}").json()
         assert detail["run"]["valid_samples"] == detail["run"]["planned_samples"] == 60
         assert "median_ms" in detail["summary"][0]

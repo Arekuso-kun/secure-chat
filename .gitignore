@@ -11,7 +11,7 @@ venv/
 
 # Certificate, chei și fișiere temporare de laborator
 /certs/
-/.securechat-test-*/
+/.sasi-test-*/
 *.key
 *.pem
 *.p12
