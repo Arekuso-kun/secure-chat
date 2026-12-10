@@ -1,4 +1,4 @@
-export interface Credentials {
+interface Credentials {
   username: string
   password: string
 }
@@ -9,7 +9,7 @@ export interface Session {
   research_access: boolean
 }
 
-export interface ResearchRun {
+interface ResearchRun {
   run_id: string
   experiment_id: ResearchExperiment
   profile: ResearchProfile
@@ -29,14 +29,14 @@ interface ResearchStatistics {
   error_count: number
 }
 
-export interface RttStatistics extends ResearchStatistics {
+interface RttStatistics extends ResearchStatistics {
   payload_bytes: number
   complete_sessions: number
   median_rtt_ms: number | null
   p95_rtt_ms: number | null
 }
 
-export interface HandshakeStatistics extends ResearchStatistics {
+interface HandshakeStatistics extends ResearchStatistics {
   metric: "handshake_ms" | "tcp_connect_ms"
   median_ms: number | null
   p95_ms: number | null

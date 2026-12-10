@@ -13,7 +13,7 @@ flowchart LR
 
 Comenzile se rulează în PowerShell, din rădăcina proiectului. Am verificat Python 3.14.5, OpenSSL 3.6.2, FastAPI 0.165.2, Uvicorn 0.56.0, websockets 17.4, SQLAlchemy 2.1.10 și argon2-cffi 25.1.0. Python folosește biblioteca OpenSSL 3.0.20 pentru TLS, iar scriptul de certificate folosește executabilul `openssl` din `PATH`.
 
-Pentru interfață, am folosit Node.js 24.15.0, npm 12.2.3, React 19.3.1, TypeScript 7.0.2, Vite 8.4.1 și Tailwind CSS 4.3.5. `npm ci` instalează versiunile din lockfile. Componentele shadcn/ui sunt generate din registrul oficial. [Instalarea shadcn/ui cu Vite](https://ui.shadcn.com/docs/installation/vite)
+Pentru interfață, am folosit Node.js 24.15.0, npm 12.2.3, React 19.3.1, TypeScript 7.0.2, Vite 8.4.1 și Tailwind CSS 4.3.5. `npm ci` instalează versiunile din lockfile. Componentele shadcn/ui provin din registrul oficial și includ variantele folosite în aplicație. [Instalarea shadcn/ui cu Vite](https://ui.shadcn.com/docs/installation/vite)
 
 ```powershell
 python -m venv .venv
