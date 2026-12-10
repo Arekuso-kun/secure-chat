@@ -12,7 +12,7 @@ from .auth_routes import current_session
 from .database import WebSession
 from .security import require_https_host
 
-FIGURES = {"E2": ("rtt_by_payload.png", "rtt_session_medians.png"), "E3": ("handshake_and_tcp.png",)}
+FIGURES = {"E2": ("rtt_median_by_payload.png", "rtt_session_medians.png"), "E3": ("handshake_and_tcp.png",)}
 Experiment = Literal["E2", "E3"]
 Profile = Literal["main", "pilot"]
 Status = Literal["completed", "completed_with_errors", "interrupted", "failed"]
@@ -82,14 +82,12 @@ class RttStatistics(Statistics):
     payload_bytes: Literal[64, 256, 1024, 4096, 16384]
     complete_sessions: NonNegativeInt
     median_rtt_ms: FiniteFloat | None
-    p95_rtt_ms: FiniteFloat | None
 
 
 class HandshakeStatistics(Statistics):
     scenario: Literal["tls12", "tls13"]
     metric: Literal["handshake_ms", "tcp_connect_ms"]
     median_ms: FiniteFloat | None
-    p95_ms: FiniteFloat | None
 
 
 class RunDetail(BaseModel):

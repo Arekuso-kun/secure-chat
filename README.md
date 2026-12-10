@@ -167,9 +167,11 @@ $sasiRun = 'research/results/raw/pilot/<run_id>'
 .\.venv\Scripts\python.exe -m research.analysis $sasiRun
 ```
 
-Tabelele CSV/JSON apar în `research/results/processed/<profil>/<run_id>/`, iar graficele PNG în `research/results/figures/<profil>/<run_id>/`. Analiza folosește Pandas pentru gruparea probelor și împerecherea sesiunilor pe blocuri, NumPy pentru percentile și Matplotlib pentru grafice. Versiunile sunt în `research/requirements.txt` și în metadatele analizei. Percentila 95 folosește interpolare liniară. Deviația standard este calculată pentru eșantion și rămâne necompletată când există mai puțin de două valori.
+Tabelele CSV/JSON apar în `research/results/processed/<profil>/<run_id>/`, iar graficele PNG în `research/results/figures/<profil>/<run_id>/`. Tabelele includ timpul mediu, timpul median, minimul, maximul și deviația standard. Analiza folosește Pandas pentru gruparea probelor și împerecherea sesiunilor pe blocuri, NumPy pentru operații numerice și Matplotlib pentru grafice. Versiunile sunt în `research/requirements.txt` și în metadatele analizei. Deviația standard este calculată pentru eșantion și rămâne necompletată când există mai puțin de două valori.
 
-Pentru latența mesajelor, statisticile descriptive folosesc probele valide după încălzire. Comparațiile folosesc medianele sesiunilor complete din același bloc și de aceeași dimensiune, cu WS ca referință. Pentru handshake, diferențele sunt calculate ca TLS 1.3 minus TLS 1.2 în același bloc, iar timpul TCP are statistici separate. Diferențele procentuale sunt raportate față de valoarea de referință din bloc. Rezultatele descriu măsurătorile locale și nu includ teste de semnificație.
+Graficele folosesc aceleași titluri în modurile Rapid și Complet. Modul apare în antetul rulării, iar numărul de observații sub grafic.
+
+Pentru latența mesajelor, statisticile descriptive folosesc probele valide după încălzire. Comparațiile folosesc timpii mediani ai sesiunilor complete din același bloc și de aceeași dimensiune, cu WS ca referință. Pentru handshake, diferențele sunt calculate ca TLS 1.3 minus TLS 1.2 în același bloc, iar timpul TCP are statistici separate. Diferențele procentuale sunt raportate față de valoarea de referință din bloc. Rezultatele descriu măsurătorile locale și nu includ teste de semnificație.
 
 Pentru studiul principal, rulează comenzile pe rând, cu porturile laboratorului libere și cu o sarcină de fundal cât mai stabilă. Analizează apoi cele două directoare rezultate separat.
 

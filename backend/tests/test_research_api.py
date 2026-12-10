@@ -45,10 +45,10 @@ def make_run(root, run_id, experiment, profile, samples, sessions):
     (analyzed / "analysis.json").write_text(json.dumps(metadata), encoding="utf-8")
     row = {"scenario": "tls12", "valid_samples": 1, "error_count": 0}
     if is_rtt:
-        row.update(payload_bytes=64, complete_sessions=1, median_rtt_ms=0.2, p95_rtt_ms=0.2)
-        filename = "rtt_by_payload.png"
+        row.update(payload_bytes=64, complete_sessions=1, median_rtt_ms=0.2)
+        filename = "rtt_median_by_payload.png"
     else:
-        row.update(metric="handshake_ms", median_ms=3.0, p95_ms=3.0)
+        row.update(metric="handshake_ms", median_ms=3.0)
         filename = "handshake_and_tcp.png"
     (analyzed / "summary.json").write_text(json.dumps([row]), encoding="utf-8")
     (figures / filename).write_bytes(b"\x89PNG\r\n\x1a\n")
@@ -66,7 +66,8 @@ def research_settings(tmp_path):
 def test_research_access_is_checked_before_reading_any_result(research_settings):
     make_run(research_settings.research_results, RTT, "E2", "main", 15000, 150)
     with TestClient(create_app(research_settings), base_url=ORIGIN) as client:
-        targets = (f"{JOBS}/current", f"{API}/{RTT}", f"{API}/{RTT}/export?format=csv", f"{API}/{RTT}/figures/rtt_by_payload.png")
+        targets = (f"{JOBS}/current", f"{API}/{RTT}", f"{API}/{RTT}/export?format=csv",
+                   f"{API}/{RTT}/figures/rtt_median_by_payload.png")
         for route in targets:
             assert client.get(route).status_code == 401
         assert authenticate(client, "viewer")["research_access"] is False
@@ -96,7 +97,7 @@ def test_research_restores_only_latest_compatible_result_and_its_artifacts(resea
             assert client.get(f"{API}/{unavailable}/export?format=csv").status_code == 404
         detail = client.get(f"{API}/{HANDSHAKE}").json()
         assert detail["run"]["valid_samples"] == detail["run"]["planned_samples"] == 60
-        assert "median_ms" in detail["summary"][0]
+        assert set(detail["summary"][0]) == {"scenario", "metric", "valid_samples", "error_count", "median_ms"}
         assert detail["exports"] == ["csv", "json"]
         for file_format, content_type in (("csv", "text/csv"), ("json", "application/json")):
             export = client.get(f"{API}/{HANDSHAKE}/export?format={file_format}")
@@ -106,7 +107,7 @@ def test_research_restores_only_latest_compatible_result_and_its_artifacts(resea
         figure = client.get(f"{API}/{HANDSHAKE}/figures/{detail['figures'][0]}")
         assert figure.status_code == 200 and figure.headers["content-type"] == "image/png"
         assert client.get(f"{API}/{HANDSHAKE}/export?format=sqlite3").status_code == 422
-        assert client.get(f"{API}/{HANDSHAKE}/figures/rtt_by_payload.png").status_code == 404
+        assert client.get(f"{API}/{HANDSHAKE}/figures/rtt_median_by_payload.png").status_code == 404
 
 
 def test_research_skips_inconsistent_analysis_and_requires_an_existing_account(research_settings):
@@ -121,6 +122,12 @@ def test_research_skips_inconsistent_analysis_and_requires_an_existing_account(r
     with TestClient(create_app(research_settings), base_url=ORIGIN) as client:
         authenticate(client, "laborator")
         assert client.get(f"{JOBS}/current").json()["run_id"] == RTT
+        detail = client.get(f"{API}/{RTT}").json()
+        assert set(detail["summary"][0]) == {
+            "scenario", "payload_bytes", "valid_samples", "error_count", "complete_sessions", "median_rtt_ms",
+        }
+        assert detail["figures"] == ["rtt_median_by_payload.png"]
+        assert client.get(f"{API}/{RTT}/figures/rtt_median_by_payload.png").status_code == 200
         assert client.get(f"{API}/{HANDSHAKE}").status_code == 404
 
 

@@ -18,16 +18,17 @@ from matplotlib.ticker import LogLocator, StrMethodFormatter
 TRANSPORTS = {"ws": "WS", "tls12": "WSS / TLS 1.2", "tls13": "WSS / TLS 1.3"}
 TLS_LABELS = {"tls12": "TLS 1.2", "tls13": "TLS 1.3"}
 PALETTE = {"ws": "#355c88", "tls12": "#187765", "tls13": "#a84f27"}
+FIGURE_TITLES = json.loads(Path(__file__).with_name("figure_titles.json").read_text(encoding="utf-8"))
+FIGURE_SIZE = (9, 4.5)
 
 
 def metrics(values: pd.Series) -> dict:
     values = values.dropna()
     if values.empty:
-        return dict.fromkeys(("mean", "median", "p95", "min", "max", "std"))
+        return dict.fromkeys(("mean", "median", "min", "max", "std"))
     return {
         "mean": values.mean(),
         "median": values.median(),
-        "p95": np.percentile(values.to_numpy(), 95, method="linear"),
         "min": values.min(),
         "max": values.max(),
         "std": values.std(ddof=1),
@@ -149,64 +150,78 @@ def analyze_handshake(sessions: pd.DataFrame, valid: pd.DataFrame) -> dict[str, 
     return {"summary": pd.DataFrame(rows), "sessions": sessions, "paired_blocks": pairs, "differences": differences}
 
 
-def save_figure(figure, path: Path) -> None:
+def observation_count(count: int, singular: str, plural: str) -> str:
+    number = f"{count:,}".replace(",", ".")
+    if count == 1:
+        return f"{number} {singular}"
+    suffix = count % 100
+    separator = " de " if count >= 20 and (suffix == 0 or suffix >= 20) else " "
+    return f"{number}{separator}{plural}"
+
+
+def save_figure(figure, path: Path, details: str) -> None:
+    figure.suptitle(FIGURE_TITLES[path.name], fontsize=13, fontweight="bold")
+    figure.supxlabel(details, x=0.99, ha="right", fontsize=9, color="#475569")
     figure.savefig(path, dpi=180, bbox_inches="tight")
     plt.close(figure)
 
 
-def plot_rtt(tables: dict[str, pd.DataFrame], profile: str, directory: Path) -> None:
+def plot_rtt(tables: dict[str, pd.DataFrame], directory: Path) -> None:
     summary, sessions = tables["summary"], tables["sessions"]
     sizes = sorted(summary["payload_bytes"].unique())
     sample_count = summary["valid_samples"].sum()
     if not sample_count:
         return
-    figure, axes = plt.subplots(1, 2, figsize=(10, 4), layout="constrained")
-    for axis, statistic, title in zip(axes, ("median", "p95"), ("Mediană", "Percentila 95"), strict=True):
-        for name, label in TRANSPORTS.items():
-            group = summary.loc[summary["scenario"].eq(name)].set_index("payload_bytes").reindex(sizes)
-            axis.plot(sizes, group[f"{statistic}_rtt_ms"], label=label, color=PALETTE[name], marker="o")
-        axis.set(xscale="log", xticks=sizes, xticklabels=sizes, xlabel="Dimensiunea mesajului (octeți)", ylabel="RTT (ms)", title=title)
-        axis.grid(axis="y", alpha=0.25)
-        axis.legend(frameon=False)
-    figure.suptitle(f"RTT pe loopback · {profile} · {sample_count} probe măsurate")
-    save_figure(figure, directory / "rtt_by_payload.png")
+    figure, axis = plt.subplots(figsize=FIGURE_SIZE, layout="constrained")
+    for name, label in TRANSPORTS.items():
+        group = summary.loc[summary["scenario"].eq(name)].set_index("payload_bytes").reindex(sizes)
+        axis.plot(sizes, group["median_rtt_ms"], label=label, color=PALETTE[name], marker="o")
+    axis.set(xscale="log", xticks=sizes, xticklabels=sizes, xlabel="Dimensiunea mesajului (octeți)",
+             ylabel="RTT (ms)")
+    axis.grid(axis="y", alpha=0.25)
+    axis.legend(frameon=False)
+    save_figure(figure, directory / "rtt_median_by_payload.png",
+                observation_count(sample_count, "probă validă", "probe valide"))
 
     complete = sessions.loc[sessions["complete"]]
     if complete.empty:
         return
-    figure, axis = plt.subplots(figsize=(11, 5), layout="constrained")
+    figure, axis = plt.subplots(figsize=FIGURE_SIZE, layout="constrained")
     for offset, (name, label) in enumerate(TRANSPORTS.items(), start=-1):
         values = [complete.loc[complete["scenario"].eq(name) & complete["payload_bytes"].eq(size), "median_rtt_ms"] for size in sizes]
         axis.boxplot(values, positions=np.arange(len(sizes)) + offset * 0.23, widths=0.19,
                      manage_ticks=False, patch_artist=True, boxprops={"facecolor": PALETTE[name], "alpha": 0.72},
                      medianprops={"color": "black"}, label=label)
     axis.set(xticks=range(len(sizes)), xticklabels=sizes, xlabel="Dimensiunea mesajului (octeți)",
-             ylabel="Mediana RTT per sesiune (ms)", title=f"Distribuția medianelor RTT · {profile} · {len(complete)} sesiuni complete")
+             ylabel="RTT (ms)")
     axis.grid(axis="y", alpha=0.25)
     axis.legend(frameon=False)
-    save_figure(figure, directory / "rtt_session_medians.png")
+    save_figure(figure, directory / "rtt_session_medians.png",
+                observation_count(len(complete), "sesiune completă", "sesiuni complete"))
 
 
-def plot_handshake(tables: dict[str, pd.DataFrame], profile: str, directory: Path) -> None:
+def plot_handshake(tables: dict[str, pd.DataFrame], directory: Path) -> None:
     sessions = tables["sessions"]
-    if sessions["handshake_ms"].count() == 0:
+    sample_count = sessions["handshake_ms"].count()
+    if not sample_count:
         return
-    figure, axes = plt.subplots(1, 2, figsize=(8, 4), layout="constrained")
+    figure, axes = plt.subplots(1, 2, figsize=FIGURE_SIZE, layout="constrained")
     for axis, (metric, label) in zip(axes, (("handshake_ms", "Handshake TLS"), ("tcp_connect_ms", "Conectare TCP")), strict=True):
         values = [sessions.loc[sessions["scenario"].eq(name), metric].dropna() for name in TLS_LABELS]
         labels = [f"{title}\n(n={len(data)})" for title, data in zip(TLS_LABELS.values(), values, strict=True)]
         boxes = axis.boxplot(values, tick_labels=labels, patch_artist=True, medianprops={"color": "black"})
         for box, name in zip(boxes["boxes"], TLS_LABELS, strict=True):
             box.set(facecolor=PALETTE[name], alpha=0.72)
+        time_label = "Timp (ms)"
         if metric == "tcp_connect_ms" and all(data.gt(0).all() for data in values):
             axis.set_yscale("log")
             axis.yaxis.set_major_locator(LogLocator(base=10, subs=(1, 2, 5)))
             axis.yaxis.set_major_formatter(StrMethodFormatter("{x:g}"))
-            label += " (scară logaritmică)"
-        axis.set(title=label, ylabel="Timp (ms)")
+            time_label = "Timp (ms, scară logaritmică)"
+        axis.set(title=label, ylabel=time_label)
         axis.grid(axis="y", alpha=0.25)
-    figure.suptitle(f"Stabilirea conexiunii pe loopback · {profile}")
-    save_figure(figure, directory / "handshake_and_tcp.png")
+    save_figure(figure, directory / "handshake_and_tcp.png",
+                observation_count(sample_count, "conexiune cu handshake valid", "conexiuni cu handshake valid"))
 
 
 def main() -> None:
@@ -223,17 +238,17 @@ def main() -> None:
         figures.mkdir(parents=True, exist_ok=True)
         if manifest["experiment_id"] == "E2":
             tables = analyze_rtt(manifest, sessions, valid)
-            plot_rtt(tables, profile, figures)
+            plot_rtt(tables, figures)
         else:
             tables = analyze_handshake(sessions, valid)
-            plot_handshake(tables, profile, figures)
+            plot_handshake(tables, figures)
         for name, table in tables.items():
             table.to_csv(processed / f"{name}.csv", index=False)
             table.to_json(processed / f"{name}.json", orient="records", indent=2, double_precision=12)
         metadata = {"run_id": run_id, "experiment_id": manifest["experiment_id"], "profile": profile,
                     "source_status": manifest["status"], "source_counts": manifest["counts"],
                     "versions": {"pandas": pd.__version__, "numpy": np.__version__, "matplotlib": matplotlib.__version__},
-                    "p95_method": "linear", "std_ddof": 1,
+                    "std_ddof": 1,
                     "paired_comparisons": "candidate minus reference within block; relative to reference"}
         (processed / "analysis.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     except (OSError, KeyError, TypeError, ValueError) as error:

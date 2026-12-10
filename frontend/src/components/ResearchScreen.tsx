@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import figureTitles from "../../../research/figure_titles.json"
 import { ResearchControls } from "@/components/ResearchControls"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -8,11 +9,7 @@ import {
 } from "@/lib/api"
 
 const transports = { ws: "WS", tls12: "TLS 1.2", tls13: "TLS 1.3" }
-const figureLabels: Record<string, string> = {
-  "rtt_by_payload.png": "Mediana și percentila 95 a RTT-ului după dimensiunea mesajului",
-  "rtt_session_medians.png": "Distribuția medianelor RTT pe sesiune",
-  "handshake_and_tcp.png": "Distribuția timpului de handshake TLS și a timpului de conectare TCP",
-}
+const figureLabels: Record<string, string> = figureTitles
 const date = new Intl.DateTimeFormat("ro-RO", { dateStyle: "short", timeStyle: "short" })
 const count = new Intl.NumberFormat("ro-RO")
 const duration = new Intl.NumberFormat("ro-RO", { minimumFractionDigits: 3, maximumFractionDigits: 3 })
@@ -24,7 +21,8 @@ function displayTime(value: number | null) {
 function ResearchSummary({ detail }: { detail: ResearchRunDetail }) {
   const { run, summary, figures, exports } = detail
   const runUrl = researchRunUrl(run.run_id)
-  const columns = ["Transport", run.experiment_id === "E2" ? "Dimensiune (octeți)" : "Măsurătoare", "Probe valide", "Mediană (ms)", "P95 (ms)"]
+  const columns = ["Transport", run.experiment_id === "E2" ? "Dimensiune (octeți)" : "Măsurătoare", "Probe valide", "Timp median (ms)"]
+  const visibleFigures = figures.filter((figure) => Object.hasOwn(figureLabels, figure))
 
   return (
     <>
@@ -63,7 +61,6 @@ function ResearchSummary({ detail }: { detail: ResearchRunDetail }) {
                       <td className="px-3 py-2">{rtt ? count.format(row.payload_bytes) : row.metric === "handshake_ms" ? "Handshake TLS" : "Conectare TCP"}</td>
                       <td className="px-3 py-2">{count.format(row.valid_samples)}</td>
                       <td className="px-3 py-2">{displayTime(rtt ? row.median_rtt_ms : row.median_ms)}</td>
-                      <td className="px-3 py-2">{displayTime(rtt ? row.p95_rtt_ms : row.p95_ms)}</td>
                     </tr>
                   )
                 })}
@@ -72,13 +69,13 @@ function ResearchSummary({ detail }: { detail: ResearchRunDetail }) {
           </div>
         </CardContent>
       </Card>
-      {figures.length > 0 && (
+      {visibleFigures.length > 0 && (
         <Card>
           <CardHeader><CardTitle><h2>Grafice</h2></CardTitle></CardHeader>
           <CardContent className="space-y-6">
-            {figures.map((figure) => (
+            {visibleFigures.map((figure) => (
               <img key={figure} src={`${runUrl}/figures/${encodeURIComponent(figure)}`}
-                alt={figureLabels[figure] ?? "Grafic experimental"} className="h-auto w-full rounded-md border" />
+                alt={figureLabels[figure]} className="h-auto w-full rounded-md border" />
             ))}
           </CardContent>
         </Card>

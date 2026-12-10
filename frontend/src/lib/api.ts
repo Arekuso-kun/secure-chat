@@ -33,13 +33,11 @@ interface RttStatistics extends ResearchStatistics {
   payload_bytes: number
   complete_sessions: number
   median_rtt_ms: number | null
-  p95_rtt_ms: number | null
 }
 
 interface HandshakeStatistics extends ResearchStatistics {
   metric: "handshake_ms" | "tcp_connect_ms"
   median_ms: number | null
-  p95_ms: number | null
 }
 
 export interface ResearchRunDetail {

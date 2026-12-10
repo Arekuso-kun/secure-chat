@@ -1,0 +1,5 @@
+{
+  "rtt_median_by_payload.png": "Timp median RTT în funcție de dimensiunea mesajului",
+  "rtt_session_medians.png": "Distribuția timpilor mediani RTT pe sesiune",
+  "handshake_and_tcp.png": "Distribuția timpilor de handshake TLS și de conectare TCP"
+}
